@@ -13,7 +13,8 @@ vi.mock('wxt/browser', () => ({
   },
 }));
 
-const { getSettings, setSettings, markWord, getProgress, toggleEnabled, getReviewDirection, setReviewDirection } = await import('../src/lib/store');
+const { getSettings, setSettings, markWord, reviewWord, getProgress, toggleEnabled, getReviewDirection, setReviewDirection } = await import('../src/lib/store');
+const { getActivity, localDayKey } = await import('../src/lib/activity');
 
 beforeEach(() => data.clear());
 
@@ -124,5 +125,17 @@ describe('word marks', () => {
 
     await markWord(knownWords[11]!, 'known');
     expect((await getSettings()).level).toBe(2);
+  });
+
+  it('records a graduated review word on the supplied now day', async () => {
+    const pastNow = new Date(2025, 4, 10, 12, 0).getTime();
+    await markWord('house', 'learning');
+    for (let i = 0; i < 5; i++) {
+      expect(await reviewWord('en-es', 'house', true, pastNow)).toBe('schedule');
+    }
+    expect(await reviewWord('en-es', 'house', true, pastNow)).toBe('graduate');
+    const activity = await getActivity('en-es');
+    expect(activity.days[localDayKey(new Date(pastNow))]?.known).toContain('house');
+    expect(activity.days[localDayKey(new Date())]?.known ?? []).not.toContain('house');
   });
 });
