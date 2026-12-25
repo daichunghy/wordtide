@@ -42,15 +42,21 @@ export function replaceListKeepingFocus(
   fallback: HTMLElement | null,
 ): void {
   const active = document.activeElement;
-  const index =
+  const activeLi =
     active instanceof HTMLElement && list.contains(active)
-      ? [...list.children].findIndex((li) => li.contains(active))
-      : -1;
+      ? [...list.children].find((li) => li.contains(active))
+      : undefined;
+  const index = activeLi ? [...list.children].indexOf(activeLi) : -1;
+  const buttonIndex =
+    activeLi && active instanceof HTMLElement
+      ? Math.max(0, [...activeLi.querySelectorAll('button')].findIndex((button) => button === active))
+      : 0;
   list.replaceChildren(...rows);
   if (index < 0) return;
-  const buttons = list.querySelectorAll<HTMLButtonElement>('li button');
-  if (buttons.length > 0) {
-    buttons[Math.min(index, buttons.length - 1)]?.focus();
+  const row = list.children[Math.min(index, list.children.length - 1)];
+  const rowButtons = row?.querySelectorAll<HTMLButtonElement>('button');
+  if (rowButtons && rowButtons.length > 0) {
+    rowButtons[Math.min(buttonIndex, rowButtons.length - 1)]?.focus();
   } else {
     fallback?.focus();
   }

@@ -131,25 +131,63 @@ describe('settings page focus when removing a site or word mark', () => {
   it('moves focus across #learning rows and to #word-query when the list becomes empty', async () => {
     await openOptions(
       { pack: 'en-es' },
-      { dog: 'learning', door: 'learning', apple: 'known' },
+      { dog: 'learning', door: 'learning', duck: 'learning', dust: 'learning', apple: 'known' },
     );
-    expect(rowLabels('learning')).toEqual(['dog', 'door']);
+    expect(rowLabels('learning')).toEqual(['dog', 'door', 'duck', 'dust']);
 
-    // Remove first item (dog) -> focus moves to next row (door)
-    const firstBtn = rowButton('learning', 0);
-    firstBtn.focus();
-    firstBtn.click();
+    const learningButton = (rowIdx: number, kind: 'known' | 'take-back') => {
+      const li = document.querySelectorAll('#learning li')[rowIdx]!;
+      return kind === 'take-back'
+        ? li.querySelector<HTMLButtonElement>('button.take-back')!
+        : li.querySelector<HTMLButtonElement>('button:not(.take-back)')!;
+    };
+
+    // Remove middle row (door) via "Take back" -> focus stays on row 1 (duck) "Take back"
+    const midTakeBack = learningButton(1, 'take-back');
+    midTakeBack.focus();
+    midTakeBack.click();
     await flush();
-    expect(rowLabels('learning')).toEqual(['door']);
-    expect(document.activeElement).toBe(rowButton('learning', 0));
+    expect(rowLabels('learning')).toEqual(['dog', 'duck', 'dust']);
+    expect(document.activeElement).toBe(learningButton(1, 'take-back'));
 
-    // Remove final item (door) -> focus moves to #word-query
-    const onlyBtn = rowButton('learning', 0);
-    onlyBtn.focus();
-    onlyBtn.click();
+    // Remove middle row (duck) via "I know it" -> focus stays on row 1 (dust) "I know it"
+    const midKnown = learningButton(1, 'known');
+    midKnown.focus();
+    midKnown.click();
+    await flush();
+    expect(rowLabels('learning')).toEqual(['dog', 'dust']);
+    expect(document.activeElement).toBe(learningButton(1, 'known'));
+
+    // Remove last row (dust) via "Take back" -> focus moves to previous row (dog) "Take back"
+    const lastTakeBack = learningButton(1, 'take-back');
+    lastTakeBack.focus();
+    lastTakeBack.click();
+    await flush();
+    expect(rowLabels('learning')).toEqual(['dog']);
+    expect(document.activeElement).toBe(learningButton(0, 'take-back'));
+
+    // Remove final item (dog) via "I know it" -> focus moves to #word-query
+    const onlyKnown = learningButton(0, 'known');
+    onlyKnown.focus();
+    onlyKnown.click();
     await flush();
     expect(rowLabels('learning')).toEqual([]);
     expect(document.activeElement).toBe(document.getElementById('word-query'));
+  });
+
+  it('moves focus to the previous row when removing the last of three #learning rows with "I know it"', async () => {
+    await openOptions(
+      { pack: 'en-es' },
+      { dog: 'learning', door: 'learning', duck: 'learning' },
+    );
+    const li = document.querySelectorAll('#learning li')[2]!;
+    const lastKnown = li.querySelector<HTMLButtonElement>('button:not(.take-back)')!;
+    lastKnown.focus();
+    lastKnown.click();
+    await flush();
+    expect(rowLabels('learning')).toEqual(['dog', 'door']);
+    const prevLi = document.querySelectorAll('#learning li')[1]!;
+    expect(document.activeElement).toBe(prevLi.querySelector('button:not(.take-back)'));
   });
 
   it('does not steal focus when a list re-renders while focus is elsewhere', async () => {
