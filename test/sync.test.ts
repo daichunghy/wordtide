@@ -1005,4 +1005,40 @@ describe('review schedules in sync', () => {
       nowSpy.mockRestore();
     }
   });
+
+  it('normalizes and deduplicates synced disabledSites before capping at MAX_SITES', () => {
+    const rawSites = [
+      ...Array.from({ length: 1999 }, () => 1),
+      'EXAMPLE.COM',
+      'example.com',
+      'keep.example.org',
+    ];
+    const result = decideSync(0, {
+      updatedAt: 5,
+      settings: { enabled: true, disabledSites: rawSites, density: 'medium', pack: 'en-es', levels: {} },
+    });
+    expect(result.kind).toBe('take-remote');
+    if (result.kind === 'take-remote') {
+      expect(result.payload.settings.disabledSites).toEqual(['example.com', 'keep.example.org']);
+    }
+
+    const manySites = [
+      ...Array.from({ length: 1999 }, () => 'EXAMPLE.COM'),
+      'keep.example.org',
+      ...Array.from({ length: 2005 }, (_, i) => `s${i}.example.net`),
+    ];
+    const capped = decideSync(
+      0,
+      {
+        updatedAt: 5,
+        settings: { enabled: true, disabledSites: manySites, density: 'medium', pack: 'en-es', levels: {} },
+      },
+      { perItem: 1_000_000, total: 2_000_000 },
+    );
+    expect(capped.kind).toBe('take-remote');
+    if (capped.kind === 'take-remote') {
+      expect(capped.payload.settings.disabledSites.slice(0, 2)).toEqual(['example.com', 'keep.example.org']);
+      expect(capped.payload.settings.disabledSites).toHaveLength(2000);
+    }
+  });
 });

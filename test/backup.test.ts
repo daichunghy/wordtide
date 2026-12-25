@@ -93,5 +93,17 @@ describe('exportFileName', () => {
     expect(backup.exportedAt).toBe(earlyLocal.toISOString());
     expect(exportFileName('backup', new Date(backup.exportedAt))).toBe(`wordtide-backup-${localDayKey(earlyLocal)}.json`);
   });
+
+  it('normalizes and deduplicates disabledSites before capping at MAX_SITES', () => {
+    const rawSites = [
+      ...Array.from({ length: 1999 }, (_, i) => (i % 2 === 0 ? 'EXAMPLE.COM' : 'not a host')),
+      'example.com',
+      'keep.example.org',
+      ...Array.from({ length: 2005 }, (_, i) => `s${i}.example.net`),
+    ];
+    const parsed = parseBackup(JSON.stringify({ app: 'wordtide', version: 1, settings: { ...settings, disabledSites: rawSites }, progress }));
+    expect(parsed.settings.disabledSites.slice(0, 2)).toEqual(['example.com', 'keep.example.org']);
+    expect(parsed.settings.disabledSites).toHaveLength(2000);
+  });
 });
 

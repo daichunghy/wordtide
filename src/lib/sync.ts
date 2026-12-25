@@ -147,12 +147,14 @@ function readSettings(value: unknown): SyncableSettings | null {
   const density = DENSITIES.find((item) => item === value.density);
   if (!pack || !density || !Array.isArray(value.disabledSites)) return null;
 
-  const disabledSites: string[] = [];
-  for (const site of value.disabledSites.slice(0, MAX_SITES)) {
+  const uniqueSites = new Set<string>();
+  for (const site of value.disabledSites) {
+    if (uniqueSites.size >= MAX_SITES) break;
     if (typeof site !== 'string') continue;
     const host = normalizeHost(site);
-    if (host !== null && !disabledSites.includes(host)) disabledSites.push(host);
+    if (host !== null) uniqueSites.add(host);
   }
+  const disabledSites = [...uniqueSites];
 
   const rawLevels = isRecord(value.levels) ? value.levels : {};
   const levels: Partial<Record<PackId, Level>> = {};

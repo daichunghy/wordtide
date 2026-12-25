@@ -82,8 +82,16 @@ export function parseBackup(text: string): Backup {
   const pack = packIds.find((id) => id === s.pack);
   if (!pack) throw new BackupError(t('backupUnknownPack'));
   const density = DENSITIES.find((d) => d === s.density) ?? 'medium';
-  const sites = Array.isArray(s.disabledSites) ? s.disabledSites.slice(0, MAX_SITES) : [];
-  const disabledSites = [...new Set(sites.map((site) => (typeof site === 'string' ? normalizeHost(site) : null)).filter((h): h is string => h !== null))];
+  const uniqueSites = new Set<string>();
+  if (Array.isArray(s.disabledSites)) {
+    for (const site of s.disabledSites) {
+      if (uniqueSites.size >= MAX_SITES) break;
+      if (typeof site !== 'string') continue;
+      const host = normalizeHost(site);
+      if (host !== null) uniqueSites.add(host);
+    }
+  }
+  const disabledSites = [...uniqueSites];
 
   const rawLevels = isRecord(s.levels) ? s.levels : {};
   const levels: Partial<Record<PackId, Level>> = {};
